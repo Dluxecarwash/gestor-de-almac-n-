@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión - Pedidos Almacén</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #1565C0;
+            --primary-dark: #0D47A1;
+            --secondary-color: #FF9800;
+            --light-color: #f8f9fa;
+            --dark-color: #212529;
+            --gray-color: #6c757d;
+            --success-color: #28A745;
+            --warning-color: #ff0707;
+            --danger-color: #DC3545;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            --transition: all 0.3s ease;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f5f5f5;
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+        
+        header {
+            background-color: white;
+            box-shadow: var(--box-shadow);
+            padding: 1rem;
+            border-radius: var(--border-radius);
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            border-top: 4px solid var(--secondary-color);
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .header-titles {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        h1 {
+            color: var(--primary-color);
+            font-weight: 600;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        h2 {
+            color: var(--gray-color);
+            font-weight: 400;
+            font-size: 1rem;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 0.5rem;
+        }
+        
+        .stat-box {
+            background-color: var(--light-color);
+            padding: 0.5rem 1rem;
+            border-radius: var(--border-radius);
+            display: flex;
+            align-items: center;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .stat-box i {
+            margin-right: 0.5rem;
+        }
+        
+        .total { color: var(--primary-color); }
+        .pending { color: var(--warning-color); }
+        .completed { color: var(--success-color); }
+        
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: var(--border-radius);
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+        
+        .btn:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+        
+        .btn i {
+            margin-right: 0.5rem;
+        }
+        
+        .btn-danger {
+            background-color: var(--danger-color);
+        }
+        
+        .btn-danger:hover {
+            background-color: #C82333;
+        }
+        
+        .btn-success {
+            background-color: var(--success-color);
+        }
+        
+        .btn-success:hover {
+            background-color: #218838;
+        }
+        
+        .btn-warning {
+            background-color: var(--warning-color);
+        }
+        
+        .btn-warning:hover {
+            background-color: #E0A800;
+        }
+        
+        .btn-secondary {
+            background-color: var(--secondary-color);
+        }
+        
+        .btn-secondary:hover {
+            background-color: #E68900;
+        }
+        
+        .btn-info {
+            background-color: #17A2B8;
+        }
+        
+        .btn-info:hover {
+            background-color: #138496;
+        }
+        
+        .btn-edit {
+            background-color: #6c757d;
+        }
+        
+        .btn-edit:hover {
+            background-color: #5a6268;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 8px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .filters-container {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border-top: 4px solid var(--primary-color);
+        }
+        
+        .filters-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.2rem;
+        }
+        
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .filter-label {
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--dark-color);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .filter-select, .filter-input {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border: 1px solid #ddd;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            transition: var(--transition);
+            background-color: white;
+            cursor: pointer;
+        }
+        
+        .filter-select:focus, .filter-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.1);
+        }
+        
+        .filter-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+        
+        #ordersContainer {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .order {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 1.5rem;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            border-top: 3px solid var(--primary-color);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .order.pending {
+            border-top-color: var(--warning-color);
+            animation: pulse 2s ease;
+        }
+        
+        .order.completed {
+            border-top-color: var(--success-color);
+        }
+        
+        .order.sent {
+            border-top-color: #6f42c1;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 152, 0, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 152, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 152, 0, 0); }
+        }
+        
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .order-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+        
+        .order-id {
+            font-size: 0.8rem;
+            color: var(--gray-color);
+        }
+        
+        .order-sucursal {
+            font-weight: 600;
+            color: var(--primary-color);
+            font-size: 1.1rem;
+        }
+        
+        .order-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .order-action-btn {
+            background: none;
+            border: none;
+            color: var(--gray-color);
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: var(--transition);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .order-action-btn:hover {
+            background-color: var(--light-color);
+        }
+        
+        .order-action-btn.complete:hover {
+            color: var(--success-color);
+        }
+        
+        .order-action-btn.print:hover {
+            color: var(--primary-color);
+        }
+        
+        .order-action-btn.sent:hover {
+            color: #6f42c1;
+        }
+        
+        .order-action-btn.delete:hover {
+            color: var(--danger-color);
+        }
+        
+        .order-action-btn.edit:hover {
+            color: #6c757d;
+        }
+        
+        .order-details {
+            margin-bottom: 1rem;
+            word-wrap: break-word;
+            flex-grow: 1;
+        }
+        
+        .product-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .product-item:last-child {
+            border-bottom: none;
+        }
+        
+        .product-info {
+            flex-grow: 1;
+        }
+        
+        .product-name {
+            font-weight: 500;
+            margin-bottom: 0.2rem;
+            font-size: 0.9rem;
+        }
+        
+        .product-details {
+            font-size: 0.8rem;
+            color: var(--gray-color);
+            margin-bottom: 0.2rem;
+        }
+        
+        .product-category {
+            font-size: 0.7rem;
+            color: var(--primary-color);
+            background-color: #e3f2fd;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        
+        .product-quantity {
+            font-weight: 600;
+            color: var(--dark-color);
+            min-width: 40px;
+            text-align: right;
+        }
+        
+        .order-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--gray-color);
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #eee;
+        }
+        
+        .order-total {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .order-status {
+            font-size: 0.7rem;
+            padding: 0.3rem 0.6rem;
+            border-radius: 10px;
+            background: var(--light-color);
+            color: var(--gray-color);
+            font-weight: 500;
+        }
+        
+        .pending .order-status {
+            background: var(--warning-color);
+            color: white;
+        }
+        
+        .completed .order-status {
+            background: var(--success-color);
+            color: white;
+        }
+        
+        .sent .order-status {
+            background: #6f42c1;
+            color: white;
+        }
+        
+        .no-orders {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 2rem;
+            color: var(--gray-color);
+            font-style: italic;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 2rem;
+            width: 90%;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .modal-title {
+            font-size: 1.3rem;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--gray-color);
+            transition: var(--transition);
+        }
+        
+        .close-modal:hover {
+            color: var(--dark-color);
+        }
+        
+        .modal-product-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 1.5rem;
+        }
+        
+        .modal-product-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 1rem;
+            border-bottom: 1px solid #eee;
+            transition: var(--transition);
+        }
+        
+        .modal-product-item.editing {
+            background-color: #fff3cd;
+        }
+        
+        .modal-product-item:last-child {
+            border-bottom: none;
+        }
+        
+        .product-edit-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .product-quantity-input {
+            width: 70px;
+            padding: 0.3rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            text-align: center;
+        }
+        
+        .product-edit-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0.3rem;
+            border-radius: 4px;
+            transition: var(--transition);
+            font-size: 1rem;
+        }
+        
+        .product-edit-btn.save {
+            color: var(--success-color);
+        }
+        
+        .product-edit-btn.delete {
+            color: var(--danger-color);
+        }
+        
+        .product-edit-btn.edit {
+            color: var(--primary-color);
+        }
+        
+        .product-edit-btn:hover {
+            background-color: rgba(0,0,0,0.1);
+        }
+        
+        .add-product-section {
+            background: var(--light-color);
+            padding: 1rem;
+            border-radius: var(--border-radius);
+            margin-bottom: 1.5rem;
+        }
+        
+        .add-product-section h4 {
+            margin-bottom: 0.8rem;
+            color: var(--primary-color);
+        }
+        
+        .add-product-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 0.8rem;
+            align-items: end;
+        }
+        
+        .add-product-grid .filter-input,
+        .add-product-grid .filter-select {
+            margin-bottom: 0;
+        }
+        
+        @media (max-width: 768px) {
+            .add-product-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .folio-counter {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 10px;
+            background: #e8f4fd;
+            border-radius: var(--border-radius);
+            border-left: 4px solid var(--primary-color);
+            margin-bottom: 1rem;
+        }
+        
+        .folio-counter label {
+            font-weight: 500;
+            color: var(--primary-color);
+        }
+        
+        .folio-counter input {
+            width: 80px;
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            margin-top: 1.5rem;
+        }
+        
+        /* Keypad Modal */
+        .keypad-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        
+        .keypad-container {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 20px;
+            padding: 1.5rem;
+            width: 400px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .keypad-container h3 {
+            color: white;
+            margin-bottom: 0.5rem;
+        }
+        
+        .keypad-container p {
+            color: #aaa;
+            margin-bottom: 1rem;
+            font-size: 0.8rem;
+        }
+        
+        .keypad-display {
+            font-size: 2.2rem;
+            padding: 1rem;
+            border: 2px solid var(--primary-color);
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            font-family: monospace;
+            letter-spacing: 8px;
+            background: #0f0f23;
+            color: #00ff88;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .keypad-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .keypad-btn {
+            padding: 1rem 0.5rem;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            cursor: pointer;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+            font-family: monospace;
+        }
+        
+        .keypad-btn:hover {
+            background: var(--primary-color);
+            transform: scale(1.02);
+        }
+        
+        .keypad-btn:active {
+            transform: scale(0.98);
+        }
+        
+        .keypad-btn.clear {
+            background: rgba(220,53,69,0.3);
+            color: #ff6b6b;
+        }
+        
+        .keypad-btn.clear:hover {
+            background: var(--danger-color);
+            color: white;
+        }
+        
+        .keypad-btn.confirm {
+            background: rgba(40,167,69,0.3);
+            color: #6bff6b;
+        }
+        
+        .keypad-btn.confirm:hover {
+            background: var(--success-color);
+            color: white;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .filter-actions {
+                justify-content: center;
+            }
+            
+            #ordersContainer {
+                grid-template-columns: 1fr;
+            }
+            
+            .keypad-container {
+                width: 90%;
+                padding: 1rem;
+            }
+            
+            .keypad-buttons {
+                gap: 0.5rem;
+            }
+            
+            .keypad-btn {
+                padding: 0.8rem 0.3rem;
+                font-size: 1rem;
+            }
+        }
+        
+        .highlight {
+            animation: highlight 2s ease;
+        }
+        
+        @keyframes highlight {
+            0% { background-color: rgba(255, 152, 0, 0.1); }
+            100% { background-color: white; }
+        }
+        
+        .active-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            padding: 1rem;
+            background-color: #f8f9fa;
+            border-radius: var(--border-radius);
+        }
+        
+        .filter-tag {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+        
+        .filter-tag .remove-filter {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .additional-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .status-message {
+            margin-top: 1rem;
+            padding: 0.8rem;
+            border-radius: var(--border-radius);
+            display: none;
+        }
+        
+        .success {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            color: #2e7d32;
+            display: block;
+            border-left: 4px solid #4caf50;
+        }
+        
+        .error {
+            background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+            color: #c62828;
+            display: block;
+            border-left: 4px solid #f44336;
+        }
+        
+        .summary-container {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border-top: 4px solid var(--primary-color);
+        }
+        
+        .summary-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.2rem;
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        
+        .summary-box {
+            background: var(--light-color);
+            border-radius: var(--border-radius);
+            padding: 1rem;
+            text-align: center;
+        }
+        
+        .summary-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+        
+        .summary-label {
+            font-size: 0.9rem;
+            color: var(--gray-color);
+        }
+        
+        /* Ticket print styles */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            
+            #ticket-content, #ticket-content * {
+                visibility: visible;
+            }
+            
+            #ticket-content {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 80mm;
+                padding: 5mm;
+                font-family: 'Courier New', monospace !important;
+                font-size: 12px;
+            }
+            
+            @page {
+                size: 80mm auto;
+                margin: 0;
+            }
+        }
+        
+        .ticket {
+            width: 80mm;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            padding: 5mm;
+            background: white;
+            margin: 0 auto;
+        }
+        
+        .ticket-header {
+            text-align: center;
+            border-bottom: 1px dashed #000;
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+        }
+        
+        .ticket-title {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 3px;
+        }
+        
+        .ticket-subtitle {
+            font-size: 11px;
+        }
+        
+        .ticket-info {
+            margin-bottom: 10px;
+            border-bottom: 1px dashed #000;
+            padding-bottom: 10px;
+        }
+        
+        .ticket-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 3px;
+        }
+        
+        .ticket-products {
+            margin-bottom: 10px;
+            border-bottom: 1px dashed #000;
+            padding-bottom: 10px;
+        }
+        
+        .ticket-product {
+            margin-bottom: 5px;
+            padding-bottom: 5px;
+            border-bottom: 1px dotted #ccc;
+        }
+        
+        .ticket-footer {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 10px;
+        }
+        
+        .folio-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--primary-color);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            z-index: 1;
+        }
+        
+        .sent-badge {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: #6f42c1;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            margin-top: 5px;
+        }
+        
+        .edit-mode-badge {
+            background: #28a745;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            margin-left: 10px;
+        }
+        
+        .action-type {
+            font-size: 0.8rem;
+            color: var(--secondary-color);
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="header-titles">
+                    <h1><i class="fas fa-warehouse"></i> Gestión de Pedidos</h1>
+                    <h2>Control y seguimiento de pedidos de almacén</h2>
+                </div>
+            </div>
+            
+            <div class="stats">
+                <div class="stat-box total"><i class="fas fa-clipboard-list"></i> <span id="totalCount">0</span> total</div>
+                <div class="stat-box pending"><i class="fas fa-clock"></i> <span id="pendingCount">0</span> pendientes</div>
+                <div class="stat-box completed"><i class="fas fa-check-circle"></i> <span id="completedCount">0</span> autorizados</div>
+            </div>
+        </header>
+        
+        <div class="additional-actions">
+            <button class="btn btn-info" id="downloadExcelBtn">
+                <i class="fas fa-file-excel"></i> Descargar Excel
+            </button>
+            <button class="btn btn-success" id="markAllCompleteBtn">
+                <i class="fas fa-check-double"></i> Marcar Todos como Autorizados
+            </button>
+        </div>
+        
+        <div class="summary-container">
+            <div class="summary-title">
+                <i class="fas fa-chart-bar"></i> Resumen General
+            </div>
+            <div class="summary-grid" id="summaryGrid">
+            </div>
+        </div>
+        
+        <div class="filters-container">
+            <div class="filters-title">
+                <i class="fas fa-filter"></i> Filtros de Búsqueda
+            </div>
+            
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label class="filter-label"><i class="far fa-calendar-alt"></i> Fecha</label>
+                    <input type="text" id="dateFilter" class="filter-input" placeholder="Selecciona una fecha">
+                </div>
+                
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fas fa-store"></i> Sucursal</label>
+                    <select id="branchFilter" class="filter-select">
+                        <option value="all">Todas las sucursales</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fas fa-box"></i> Categoría</label>
+                    <select id="categoryFilter" class="filter-select">
+                        <option value="all">Todas las categorías</option>
+                        <option value="PAPELERÍA">PAPELERÍA</option>
+                        <option value="OPERACIÓN">OPERACIÓN</option>
+                        <option value="ESTÉTICA">ESTÉTICA</option>
+                        <option value="OTRO">OTRO</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fas fa-tasks"></i> Estado</label>
+                    <select id="statusFilter" class="filter-select">
+                        <option value="all">Todos los estados</option>
+                        <option value="pending">Pendientes</option>
+                        <option value="completed">Autorizados</option>
+                        <option value="sent">Enviados</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="filter-actions">
+                <button class="btn" id="applyFilters">
+                    <i class="fas fa-search"></i> Aplicar Filtros
+                </button>
+                <button class="btn btn-secondary" id="clearFilters">
+                    <i class="fas fa-broom"></i> Limpiar Filtros
+                </button>
+            </div>
+            
+            <div class="active-filters" id="activeFilters"></div>
+        </div>
+        
+        <div id="ordersContainer">
+            <div class="no-orders">Aplica filtros para ver los pedidos</div>
+        </div>
+    </div>
+
+    <!-- Modal para ver/editar detalles del pedido -->
+    <div class="modal" id="orderDetailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fas fa-clipboard-list"></i> <span id="modalTitle">Detalles del Pedido</span>
+                </div>
+                <button class="close-modal" onclick="closeOrderDetailModal()">&times;</button>
+            </div>
+            
+            <div id="modalOrderInfo"></div>
+            
+            <div class="modal-product-list" id="modalProductList"></div>
+            
+            <div id="addProductSection" class="add-product-section" style="display: none;">
+                <h4><i class="fas fa-plus-circle"></i> Agregar Nuevo Producto</h4>
+                <div class="add-product-grid">
+                    <input type="text" id="newProductName" placeholder="Nombre del producto" class="filter-input">
+                    <input type="text" id="newProductDetails" placeholder="Detalles (opcional)" class="filter-input">
+                    <select id="newProductCategory" class="filter-select">
+                        <option value="PAPELERÍA">PAPELERÍA</option>
+                        <option value="OPERACIÓN">OPERACIÓN</option>
+                        <option value="ESTÉTICA">ESTÉTICA</option>
+                        <option value="OTRO">OTRO</option>
+                    </select>
+                    <input type="number" id="newProductQuantity" placeholder="Cantidad" class="filter-input" min="1" value="1">
+                    <button class="btn btn-success" id="addProductBtn">
+                        <i class="fas fa-plus"></i> Agregar
+                    </button>
+                </div>
+            </div>
+            
+            <div class="folio-counter">
+                <label for="ticketFolio"><i class="fas fa-hashtag"></i> Folio del Ticket:</label>
+                <input type="number" id="ticketFolio" min="1" value="1">
+            </div>
+            
+            <div class="modal-buttons">
+                <button class="btn btn-primary" id="printTicketBtn" onclick="printTicket()">
+                    <i class="fas fa-ticket-alt"></i> Ver Ticket
+                </button>
+                <button class="btn btn-success" id="completeOrderBtn" onclick="requestCompleteAuthorization()">
+                    <i class="fas fa-check"></i> Autorizar
+                </button>
+                <button class="btn" id="markAsSentBtn" onclick="requestSentAuthorization()" style="background-color: #6f42c1;">
+                    <i class="fas fa-paper-plane"></i> Marcar Enviado
+                </button>
+                <button class="btn btn-danger" id="deleteOrderBtn" onclick="requestDeleteAuthorization()">
+                    <i class="fas fa-trash"></i> Eliminar
+                </button>
+                <button class="btn btn-edit" id="editOrderBtn" onclick="requestEditAuthorization()">
+                    <i class="fas fa-edit"></i> Editar Pedido
+                </button>
+                <button class="btn btn-success" id="saveChangesBtn" onclick="saveOrderChanges()" style="display: none; background-color: #28a745;">
+                    <i class="fas fa-save"></i> Guardar Cambios
+                </button>
+            </div>
+            
+            <div id="modalStatus"></div>
+        </div>
+    </div>
+
+    <!-- Modal para previsualizar el ticket -->
+    <div class="modal" id="ticketPreviewModal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fas fa-ticket-alt"></i> Vista Previa del Ticket
+                </div>
+                <button class="close-modal" onclick="closeTicketPreview()">&times;</button>
+            </div>
+            
+            <div id="ticketPreviewContent" style="padding: 10px; background: white;"></div>
+            
+            <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 1.5rem;">
+                <button class="btn btn-primary" onclick="printActualTicket()">
+                    <i class="fas fa-print"></i> Imprimir
+                </button>
+                <button class="btn btn-secondary" onclick="closeTicketPreview()">
+                    <i class="fas fa-times"></i> Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Keypad Modal para autorización -->
+    <div id="keypadModal" class="keypad-modal" style="display: none;">
+        <div class="keypad-container">
+            <h3><i class="fas fa-shield-alt"></i> Verificación de Seguridad</h3>
+            <p id="keypadActionMessage">Ingrese el código de autorización</p>
+            <div class="keypad-display" id="keypadDisplay">●●●●</div>
+            <div class="keypad-buttons" id="keypadButtons"></div>
+            <div style="display: flex; gap: 1rem;">
+                <button class="keypad-btn clear" onclick="clearKeypadInput()" style="flex:1;">Limpiar</button>
+                <button class="keypad-btn confirm" onclick="confirmKeypad()" style="flex:1;">Confirmar</button>
+            </div>
+            <button class="btn btn-secondary" onclick="closeKeypad()" style="width: 100%; margin-top: 1rem; background: #555;">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- Contenedor oculto para el ticket -->
+    <div id="ticket-container" style="display: none;"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
+    <script>
+        // Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyALTpeXRqZ7xe-ihw_R86tTWZ518lTuFVY",
+            authDomain: "pedidos-almacen-e1fbc.firebaseapp.com",
+            databaseURL: "https://pedidos-almacen-e1fbc-default-rtdb.firebaseio.com",
+            projectId: "pedidos-almacen-e1fbc",
+            storageBucket: "pedidos-almacen-e1fbc.firebasestorage.app",
+            messagingSenderId: "858050704932",
+            appId: "1:858050704932:web:6d722fc341491922b20ab1",
+            measurementId: "G-8BFX7VLYLW"
+        };
+        
+        // Claves de autorización
+        const CLAVE_EDIT_AUTORIZAR = "OP26";
+        const CLAVE_SENT_DELETE = "ALM155";
+        
+        // Variables globales
+        let database;
+        let allOrders = [];
+        let filteredOrders = [];
+        let selectedOrderId = null;
+        let selectedOrder = null;
+        let isEditing = false;
+        let currentProducts = [];
+        let currentFolio = 1;
+        let editAuthorized = false;
+        let pendingAction = null; // 'edit', 'complete', 'sent', 'delete', 'completeAll'
+        let keypadInput = '';
+        let pendingOrderToSend = null;
+        let pendingOrderToDelete = null;
+        let pendingOrdersToComplete = null;
+        
+        // DOM Elements
+        const ordersContainer = document.getElementById('ordersContainer');
+        const totalCount = document.getElementById('totalCount');
+        const pendingCount = document.getElementById('pendingCount');
+        const completedCount = document.getElementById('completedCount');
+        const dateFilter = document.getElementById('dateFilter');
+        const branchFilter = document.getElementById('branchFilter');
+        const categoryFilter = document.getElementById('categoryFilter');
+        const statusFilter = document.getElementById('statusFilter');
+        const applyFiltersBtn = document.getElementById('applyFilters');
+        const clearFiltersBtn = document.getElementById('clearFilters');
+        const activeFiltersContainer = document.getElementById('activeFilters');
+        const downloadExcelBtn = document.getElementById('downloadExcelBtn');
+        const markAllCompleteBtn = document.getElementById('markAllCompleteBtn');
+        const summaryGrid = document.getElementById('summaryGrid');
+        const orderDetailModal = document.getElementById('orderDetailModal');
+        const modalOrderInfo = document.getElementById('modalOrderInfo');
+        const modalProductList = document.getElementById('modalProductList');
+        const modalStatus = document.getElementById('modalStatus');
+        const ticketFolioInput = document.getElementById('ticketFolio');
+        const ticketContainer = document.getElementById('ticket-container');
+        const ticketPreviewModal = document.getElementById('ticketPreviewModal');
+        const ticketPreviewContent = document.getElementById('ticketPreviewContent');
+        const addProductSection = document.getElementById('addProductSection');
+        const saveChangesBtn = document.getElementById('saveChangesBtn');
+        const editOrderBtn = document.getElementById('editOrderBtn');
+        const modalTitle = document.getElementById('modalTitle');
+        const completeOrderBtn = document.getElementById('completeOrderBtn');
+        const markAsSentBtn = document.getElementById('markAsSentBtn');
+        const deleteOrderBtn = document.getElementById('deleteOrderBtn');
+        const printTicketBtn = document.getElementById('printTicketBtn');
+        const keypadActionMessage = document.getElementById('keypadActionMessage');
+        
+        // Inicializar Firebase
+        function initializeFirebase() {
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                database = firebase.database();
+                console.log("Firebase inicializado correctamente");
+                return true;
+            } catch (error) {
+                console.error("Error inicializando Firebase:", error);
+                ordersContainer.innerHTML = '<div class="no-orders">Error de conexión a la base de datos</div>';
+                return false;
+            }
+        }
+        
+        // Inicializar
+        function init() {
+            if (initializeFirebase()) {
+                flatpickr(dateFilter, {
+                    locale: "es",
+                    dateFormat: "Y-m-d",
+                    altInput: true,
+                    altFormat: "d/m/Y",
+                    allowInput: true
+                });
+                
+                setupEventListeners();
+                loadFolioFromStorage();
+                loadOrders();
+            }
+        }
+        
+        function setupEventListeners() {
+            applyFiltersBtn.addEventListener('click', applyFilters);
+            clearFiltersBtn.addEventListener('click', clearFilters);
+            downloadExcelBtn.addEventListener('click', downloadFilteredDataAsExcel);
+            markAllCompleteBtn.addEventListener('click', requestCompleteAllAuthorization);
+            
+            ticketFolioInput.addEventListener('change', function() {
+                currentFolio = parseInt(this.value) || 1;
+                localStorage.setItem('ticketFolio', currentFolio);
+            });
+            
+            document.getElementById('addProductBtn')?.addEventListener('click', addNewProduct);
+        }
+        
+        function loadFolioFromStorage() {
+            const savedFolio = localStorage.getItem('ticketFolio');
+            if (savedFolio) {
+                currentFolio = parseInt(savedFolio);
+                ticketFolioInput.value = currentFolio;
+            }
+        }
+        
+        function incrementAndSaveFolio() {
+            currentFolio++;
+            ticketFolioInput.value = currentFolio;
+            localStorage.setItem('ticketFolio', currentFolio);
+            return currentFolio;
+        }
+        
+        function loadOrders() {
+            database.ref('pedidos').orderByChild('timestamp').on('value', (snapshot) => {
+                allOrders = [];
+                let branchesSet = new Set();
+                
+                snapshot.forEach((childSnapshot) => {
+                    const order = childSnapshot.val();
+                    order.id = childSnapshot.key;
+                    allOrders.unshift(order);
+                    
+                    if (order.sucursal) {
+                        branchesSet.add(order.sucursal);
+                    }
+                });
+                
+                updateBranchFilter(branchesSet);
+                applyFilters();
+            });
+        }
+        
+        function updateBranchFilter(branchesSet) {
+            const currentSelection = branchFilter.value;
+            branchFilter.innerHTML = '<option value="all">Todas las sucursales</option>';
+            
+            const sortedBranches = Array.from(branchesSet).sort();
+            sortedBranches.forEach(branch => {
+                const option = document.createElement('option');
+                option.value = branch;
+                option.textContent = branch;
+                branchFilter.appendChild(option);
+            });
+            
+            if (currentSelection && Array.from(branchesSet).includes(currentSelection)) {
+                branchFilter.value = currentSelection;
+            }
+        }
+        
+        let currentFilters = {
+            date: null,
+            branch: 'all',
+            category: 'all',
+            status: 'all'
+        };
+        
+        function applyFilters() {
+            currentFilters.date = dateFilter.value;
+            currentFilters.branch = branchFilter.value;
+            currentFilters.category = categoryFilter.value;
+            currentFilters.status = statusFilter.value;
+            
+            updateActiveFilters();
+            filterOrders();
+        }
+        
+        function clearFilters() {
+            dateFilter.value = '';
+            branchFilter.value = 'all';
+            categoryFilter.value = 'all';
+            statusFilter.value = 'all';
+            applyFilters();
+        }
+        
+        function updateActiveFilters() {
+            activeFiltersContainer.innerHTML = '';
+            
+            if (currentFilters.date) {
+                const formattedDate = new Date(currentFilters.date).toLocaleDateString('es-MX');
+                addFilterTag(`Fecha: ${formattedDate}`, 'date');
+            }
+            
+            if (currentFilters.branch !== 'all') {
+                addFilterTag(`Sucursal: ${currentFilters.branch}`, 'branch');
+            }
+            
+            if (currentFilters.category !== 'all') {
+                addFilterTag(`Categoría: ${currentFilters.category}`, 'category');
+            }
+            
+            if (currentFilters.status !== 'all') {
+                const statusLabels = { pending: 'Pendientes', completed: 'Autorizados', sent: 'Enviados' };
+                addFilterTag(`Estado: ${statusLabels[currentFilters.status]}`, 'status');
+            }
+        }
+        
+        function addFilterTag(text, filterType) {
+            const filterTag = document.createElement('div');
+            filterTag.className = 'filter-tag';
+            filterTag.innerHTML = `
+                <i class="fas fa-tag"></i> ${text}
+                <button class="remove-filter" data-filter="${filterType}">&times;</button>
+            `;
+            activeFiltersContainer.appendChild(filterTag);
+            
+            filterTag.querySelector('.remove-filter').addEventListener('click', () => {
+                if (filterType === 'date') dateFilter.value = '';
+                if (filterType === 'branch') branchFilter.value = 'all';
+                if (filterType === 'category') categoryFilter.value = 'all';
+                if (filterType === 'status') statusFilter.value = 'all';
+                applyFilters();
+            });
+        }
+        
+        function filterOrders() {
+            let summaryStats = { total: 0, pending: 0, completed: 0, sent: 0, totalProducts: 0, byBranch: {}, byCategory: { PAPELERÍA: 0, OPERACIÓN: 0, ESTÉTICA: 0, OTRO: 0 } };
+            
+            filteredOrders = allOrders.filter(order => {
+                let matchesDate = true;
+                if (currentFilters.date) {
+                    const orderDate = new Date(order.timestamp);
+                    const filterDate = new Date(currentFilters.date + 'T00:00:00');
+                    matchesDate = orderDate.toDateString() === filterDate.toDateString();
+                }
+                
+                let matchesBranch = currentFilters.branch === 'all' || order.sucursal === currentFilters.branch;
+                let matchesCategory = currentFilters.category === 'all' || (order.productos && order.productos.some(p => p.category === currentFilters.category));
+                let matchesStatus = currentFilters.status === 'all' || order.estado === currentFilters.status;
+                
+                return matchesDate && matchesBranch && matchesCategory && matchesStatus;
+            });
+            
+            filteredOrders.forEach(order => {
+                summaryStats.total++;
+                if (order.estado === 'pending') summaryStats.pending++;
+                else if (order.estado === 'completed') summaryStats.completed++;
+                else if (order.estado === 'sent') summaryStats.sent++;
+                
+                summaryStats.totalProducts += order.totalProductos || 0;
+                if (order.sucursal) summaryStats.byBranch[order.sucursal] = (summaryStats.byBranch[order.sucursal] || 0) + 1;
+                
+                if (order.productos) {
+                    order.productos.forEach(p => {
+                        const cat = p.category || 'OTRO';
+                        summaryStats.byCategory[cat] = (summaryStats.byCategory[cat] || 0) + (p.quantity || 0);
+                    });
+                }
+            });
+            
+            updateStats(summaryStats);
+            updateSummary(summaryStats);
+            displayOrders(filteredOrders);
+        }
+        
+        function updateStats(stats) {
+            totalCount.textContent = stats.total;
+            pendingCount.textContent = stats.pending;
+            completedCount.textContent = stats.completed;
+        }
+        
+        function updateSummary(stats) {
+            summaryGrid.innerHTML = `
+                <div class="summary-box"><div class="summary-value">${stats.total}</div><div class="summary-label">Total Pedidos</div></div>
+                <div class="summary-box"><div class="summary-value">${stats.totalProducts}</div><div class="summary-label">Productos Solicitados</div></div>
+                <div class="summary-box"><div class="summary-value">${stats.pending}</div><div class="summary-label">Pendientes</div></div>
+                <div class="summary-box"><div class="summary-value">${stats.completed}</div><div class="summary-label">Autorizados</div></div>
+                <div class="summary-box"><div class="summary-value">${stats.sent}</div><div class="summary-label">Enviados</div></div>
+            `;
+        }
+        
+        function displayOrders(orders) {
+            if (orders.length === 0) {
+                ordersContainer.innerHTML = '<div class="no-orders">No se encontraron pedidos con los filtros aplicados</div>';
+                return;
+            }
+            
+            ordersContainer.innerHTML = '';
+            orders.sort((a, b) => b.timestamp - a.timestamp);
+            
+            orders.forEach(order => {
+                const orderElement = document.createElement('div');
+                orderElement.className = `order ${order.estado}`;
+                
+                const date = new Date(order.timestamp);
+                const formattedDate = date.toLocaleDateString('es-MX');
+                const formattedTime = date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+                
+                let productsHTML = '';
+                if (order.productos && order.productos.length > 0) {
+                    order.productos.slice(0, 3).forEach(producto => {
+                        productsHTML += `
+                            <div class="product-item">
+                                <div class="product-info">
+                                    <div class="product-name">${escapeHtml(producto.name)}</div>
+                                    ${producto.details ? `<div class="product-details">${escapeHtml(producto.details)}</div>` : ''}
+                                    <div class="product-category">${producto.category || 'OTRO'}</div>
+                                </div>
+                                <div class="product-quantity">${producto.quantity} pz</div>
+                            </div>
+                        `;
+                    });
+                    if (order.productos.length > 3) {
+                        productsHTML += `<div style="text-align:center; color:gray; padding:0.5rem;">+${order.productos.length - 3} más</div>`;
+                    }
+                }
+                
+                orderElement.innerHTML = `
+                    ${order.folio ? `<div class="folio-badge">Folio: ${order.folio}</div>` : ''}
+                    <div class="order-header">
+                        <div class="order-info">
+                            <div class="order-id">#${order.id.substring(0, 8)}</div>
+                            <div class="order-sucursal">${escapeHtml(order.sucursal)}</div>
+                            ${order.estado === 'sent' ? '<div class="sent-badge"><i class="fas fa-check-circle"></i> Enviado</div>' : ''}
+                        </div>
+                        <div class="order-actions">
+                            ${order.estado === 'pending' ? 
+                                `<button class="order-action-btn complete" data-id="${order.id}" title="Marcar como autorizado">
+                                    <i class="fas fa-check"></i>
+                                </button>` : ''}
+                            <button class="order-action-btn preview" data-id="${order.id}" title="Ver ticket">
+                                <i class="fas fa-ticket-alt"></i>
+                            </button>
+                            <button class="order-action-btn print" data-id="${order.id}" title="Imprimir ticket">
+                                <i class="fas fa-print"></i>
+                            </button>
+                            ${order.estado !== 'sent' ? 
+                                `<button class="order-action-btn sent" data-id="${order.id}" title="Marcar como enviado">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>` : ''}
+                            <button class="order-action-btn" data-id="${order.id}" title="Ver detalles">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="order-action-btn delete" data-id="${order.id}" title="Eliminar pedido">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="order-details">
+                        ${productsHTML}
+                    </div>
+                    <div class="order-meta">
+                        <div>
+                            <div><i class="far fa-calendar-alt"></i> ${formattedDate}</div>
+                            <div><i class="far fa-clock"></i> ${formattedTime}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="order-total">${order.totalProductos || 0} productos</div>
+                            <div class="order-status">${order.estado === 'pending' ? 'PENDIENTE' : order.estado === 'completed' ? 'AUTORIZADO' : 'ENVIADO'}</div>
+                        </div>
+                    </div>
+                `;
+                
+                ordersContainer.appendChild(orderElement);
+                
+                if (order.estado === 'pending') {
+                    orderElement.classList.add('highlight');
+                }
+            });
+            
+            document.querySelectorAll('.order-action-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const orderId = btn.getAttribute('data-id');
+                    
+                    if (btn.classList.contains('delete')) {
+                        requestDeleteAuthorization(orderId);
+                    } else if (btn.classList.contains('complete')) {
+                        requestCompleteAuthorization(orderId);
+                    } else if (btn.classList.contains('preview') || btn.classList.contains('print')) {
+                        printTicketForOrder(orderId);
+                    } else if (btn.classList.contains('sent')) {
+                        requestSentAuthorization(orderId);
+                    } else {
+                        openOrderDetailModal(orderId);
+                    }
+                });
+            });
+        }
+        
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+        
+        function openOrderDetailModal(orderId) {
+            const order = allOrders.find(o => o.id === orderId);
+            if (!order) return;
+            
+            selectedOrderId = orderId;
+            selectedOrder = order;
+            currentProducts = JSON.parse(JSON.stringify(order.productos || []));
+            isEditing = false;
+            editAuthorized = false;
+            
+            const date = new Date(order.timestamp);
+            const formattedDate = date.toLocaleDateString('es-MX', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+            const formattedTime = date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+            
+            modalOrderInfo.innerHTML = `
+                <div style="margin-bottom:1.5rem;">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:1rem;">
+                        <div>
+                            <div style="font-size:1.2rem; font-weight:600; color:var(--primary-color); margin-bottom:0.5rem;">
+                                ${escapeHtml(order.sucursal)}
+                            </div>
+                            <div style="font-size:0.9rem; color:var(--gray-color);">
+                                <div><i class="far fa-calendar-alt"></i> ${formattedDate}</div>
+                                <div><i class="far fa-clock"></i> ${formattedTime}</div>
+                                ${order.folio ? `<div><i class="fas fa-hashtag"></i> Folio: ${order.folio}</div>` : ''}
+                            </div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div style="font-size:0.9rem; color:var(--gray-color);">Estado:</div>
+                            <div style="font-size:1rem; font-weight:600; color:${order.estado === 'pending' ? '#FF9800' : order.estado === 'completed' ? '#4CAF50' : '#6f42c1'}">
+                                ${order.estado === 'pending' ? 'PENDIENTE' : order.estado === 'completed' ? 'AUTORIZADO' : 'ENVIADO'}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="background:#f8f9fa; padding:1rem; border-radius:var(--border-radius);">
+                        <div style="display:flex; justify-content:space-between;">
+                            <div>
+                                <div style="font-size:0.9rem; color:var(--gray-color);">Total de productos:</div>
+                                <div style="font-size:1.5rem; font-weight:700; color:var(--primary-color);">
+                                    ${order.totalProductos || 0}
+                                </div>
+                            </div>
+                            <div>
+                                <div style="font-size:0.9rem; color:var(--gray-color);">Enviado por:</div>
+                                <div style="font-size:1rem; font-weight:600;">${order.enviadoPor || 'Sistema Web'}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            displayProductsReadOnly();
+            
+            ticketFolioInput.value = order.folio || currentFolio;
+            addProductSection.style.display = 'none';
+            saveChangesBtn.style.display = 'none';
+            editOrderBtn.style.display = 'block';
+            completeOrderBtn.style.display = order.estado === 'pending' ? 'block' : 'none';
+            markAsSentBtn.style.display = order.estado !== 'sent' ? 'block' : 'none';
+            deleteOrderBtn.style.display = 'block';
+            printTicketBtn.style.display = 'block';
+            modalTitle.innerHTML = '<i class="fas fa-clipboard-list"></i> Detalles del Pedido';
+            
+            orderDetailModal.style.display = 'flex';
+        }
+        
+        function displayProductsReadOnly() {
+            if (!currentProducts.length) {
+                modalProductList.innerHTML = '<div class="no-orders">No hay productos en este pedido</div>';
+                return;
+            }
+            
+            modalProductList.innerHTML = '';
+            currentProducts.forEach((producto, index) => {
+                const productDiv = document.createElement('div');
+                productDiv.className = 'modal-product-item';
+                productDiv.innerHTML = `
+                    <div style="flex-grow:1;">
+                        <div style="font-weight:600;">${escapeHtml(producto.name)}</div>
+                        ${producto.details ? `<div style="font-size:0.9rem; color:gray;">${escapeHtml(producto.details)}</div>` : ''}
+                        <div style="font-size:0.8rem; color:var(--primary-color);">${producto.category || 'OTRO'}</div>
+                    </div>
+                    <div style="font-weight:700; font-size:1.2rem;">${producto.quantity} pz</div>
+                `;
+                modalProductList.appendChild(productDiv);
+            });
+        }
+        
+        function displayProductsEditable() {
+            if (!currentProducts.length) {
+                modalProductList.innerHTML = '<div class="no-orders">No hay productos. Use "Agregar Producto" para añadir.</div>';
+                return;
+            }
+            
+            modalProductList.innerHTML = '';
+            currentProducts.forEach((producto, index) => {
+                const productDiv = document.createElement('div');
+                productDiv.className = 'modal-product-item editing';
+                productDiv.innerHTML = `
+                    <div style="flex-grow:1;">
+                        <div style="font-weight:600;">${escapeHtml(producto.name)}</div>
+                        ${producto.details ? `<div style="font-size:0.9rem; color:gray;">${escapeHtml(producto.details)}</div>` : ''}
+                        <div style="font-size:0.8rem; color:var(--primary-color);">${producto.category || 'OTRO'}</div>
+                    </div>
+                    <div class="product-edit-controls">
+                        <input type="number" class="product-quantity-input" value="${producto.quantity}" min="0" data-index="${index}">
+                        <button class="product-edit-btn delete" data-index="${index}" title="Eliminar"><i class="fas fa-trash"></i></button>
+                    </div>
+                `;
+                modalProductList.appendChild(productDiv);
+            });
+            
+            document.querySelectorAll('.product-quantity-input').forEach(input => {
+                input.addEventListener('change', (e) => {
+                    const idx = parseInt(e.target.getAttribute('data-index'));
+                    const newQty = parseInt(e.target.value);
+                    if (!isNaN(newQty) && newQty >= 0) {
+                        if (newQty === 0) {
+                            currentProducts.splice(idx, 1);
+                        } else {
+                            currentProducts[idx].quantity = newQty;
+                        }
+                        displayProductsEditable();
+                    }
+                });
+            });
+            
+            document.querySelectorAll('.product-edit-btn.delete').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = parseInt(btn.getAttribute('data-index'));
+                    currentProducts.splice(idx, 1);
+                    displayProductsEditable();
+                });
+            });
+        }
+        
+        // Teclado completo (36 teclas)
+        const keypadButtonsConfig = [
+            '1', '2', '3', 'A',
+            '4', '5', '6', 'B',
+            '7', '8', '9', 'C',
+            'O', '0', 'P', 'D',
+            'E', 'F', 'G', 'H',
+            'I', 'J', 'K', 'L',
+            'M', 'N', 'Q', 'R',
+            'S', 'T', 'U', 'V',
+            'W', 'X', 'Y', 'Z'
+        ];
+        
+        function buildKeypad() {
+            const buttonsContainer = document.getElementById('keypadButtons');
+            buttonsContainer.innerHTML = '';
+            
+            keypadButtonsConfig.forEach(btn => {
+                const button = document.createElement('button');
+                button.className = 'keypad-btn';
+                button.textContent = btn;
+                button.onclick = () => {
+                    keypadInput += btn;
+                    updateKeypadDisplay();
+                };
+                buttonsContainer.appendChild(button);
+            });
+        }
+        
+        function updateKeypadDisplay() {
+            const display = document.getElementById('keypadDisplay');
+            let masked = '';
+            for (let i = 0; i < keypadInput.length; i++) {
+                masked += '●';
+            }
+            display.textContent = masked || '●●●●';
+        }
+        
+        function clearKeypadInput() {
+            keypadInput = '';
+            updateKeypadDisplay();
+        }
+        
+        function confirmKeypad() {
+            let isValid = false;
+            
+            if (pendingAction === 'edit' || pendingAction === 'complete' || pendingAction === 'completeAll') {
+                isValid = (keypadInput === CLAVE_EDIT_AUTORIZAR);
+            } else if (pendingAction === 'sent' || pendingAction === 'delete') {
+                isValid = (keypadInput === CLAVE_SENT_DELETE);
+            }
+            
+            if (isValid) {
+                if (pendingAction === 'edit') {
+                    editAuthorized = true;
+                    enableEditing();
+                    showModalStatus("Autorización concedida. Modo edición activado.", "success");
+                } else if (pendingAction === 'complete') {
+                    executeCompleteOrder();
+                    showModalStatus("Pedido autorizado correctamente", "success");
+                } else if (pendingAction === 'sent') {
+                    executeMarkAsSent();
+                    showModalStatus("Pedido marcado como enviado", "success");
+                } else if (pendingAction === 'delete') {
+                    executeDeleteOrder();
+                    showModalStatus("Pedido eliminado", "success");
+                } else if (pendingAction === 'completeAll' && pendingOrdersToComplete) {
+                    const updates = {};
+                    const now = Date.now();
+                    pendingOrdersToComplete.forEach(order => {
+                        updates[`pedidos/${order.id}/estado`] = 'completed';
+                        updates[`pedidos/${order.id}/autorizadoEn`] = now;
+                    });
+                    database.ref().update(updates)
+                        .then(() => {
+                            showModalStatus(`${pendingOrdersToComplete.length} pedidos autorizados`, "success");
+                            pendingOrdersToComplete = null;
+                        })
+                        .catch(err => showModalStatus("Error al autorizar", "error"));
+                }
+                closeKeypad();
+            } else {
+                showModalStatus("Código incorrecto. Acción no autorizada.", "error");
+                keypadInput = '';
+                updateKeypadDisplay();
+            }
+            pendingAction = null;
+        }
+        
+        function showKeypad(action, message) {
+            pendingAction = action;
+            keypadInput = '';
+            updateKeypadDisplay();
+            keypadActionMessage.textContent = message || "Ingrese el código de autorización";
+            buildKeypad();
+            document.getElementById('keypadModal').style.display = 'flex';
+        }
+        
+        function closeKeypad() {
+            document.getElementById('keypadModal').style.display = 'none';
+            pendingAction = null;
+            keypadInput = '';
+        }
+        
+        // Solicitudes de autorización
+        function requestEditAuthorization() {
+            showKeypad('edit', '🔐 Se requiere clave para EDITAR el pedido');
+        }
+        
+        function requestCompleteAuthorization(orderId) {
+            if (orderId) {
+                selectedOrderId = orderId;
+                selectedOrder = allOrders.find(o => o.id === orderId);
+            }
+            showKeypad('complete', '🔐 Se requiere clave para AUTORIZAR este pedido');
+        }
+        
+        function requestSentAuthorization(orderId) {
+            if (orderId) {
+                pendingOrderToSend = orderId;
+                selectedOrderId = orderId;
+                selectedOrder = allOrders.find(o => o.id === orderId);
+            } else if (selectedOrderId) {
+                pendingOrderToSend = selectedOrderId;
+            }
+            showKeypad('sent', '🔐 Se requiere clave para MARCAR COMO ENVIADO');
+        }
+        
+        function requestDeleteAuthorization(orderId) {
+            if (orderId) {
+                pendingOrderToDelete = orderId;
+                selectedOrderId = orderId;
+                selectedOrder = allOrders.find(o => o.id === orderId);
+            } else if (selectedOrderId) {
+                pendingOrderToDelete = selectedOrderId;
+            }
+            showKeypad('delete', '🔐 Se requiere clave para ELIMINAR este pedido');
+        }
+        
+        function requestCompleteAllAuthorization() {
+            const pendingOrders = filteredOrders.filter(o => o.estado === 'pending');
+            if (pendingOrders.length === 0) {
+                alert("No hay pedidos pendientes en los filtros actuales");
+                return;
+            }
+            pendingOrdersToComplete = pendingOrders;
+            showKeypad('completeAll', `🔐 Se requiere clave para autorizar ${pendingOrders.length} pedidos`);
+        }
+        
+        // Ejecución de acciones
+        function executeCompleteOrder() {
+            if (!selectedOrderId) return;
+            database.ref(`pedidos/${selectedOrderId}/estado`).set('completed')
+                .then(() => {
+                    database.ref(`pedidos/${selectedOrderId}/autorizadoEn`).set(Date.now());
+                    if (selectedOrder && selectedOrder.estado === 'pending') {
+                        loadOrders();
+                        if (orderDetailModal.style.display === 'flex') {
+                            closeOrderDetailModal();
+                        }
+                    }
+                })
+                .catch(err => showModalStatus("Error al autorizar", "error"));
+        }
+        
+        function executeMarkAsSent() {
+            const orderId = pendingOrderToSend || selectedOrderId;
+            if (!orderId) return;
+            const folio = incrementAndSaveFolio();
+            database.ref(`pedidos/${orderId}`).update({ 
+                estado: 'sent', 
+                enviadoEn: Date.now(), 
+                folio: folio 
+            })
+                .then(() => {
+                    showModalStatus(`Pedido enviado con folio ${folio}`, "success");
+                    pendingOrderToSend = null;
+                    if (orderDetailModal.style.display === 'flex') {
+                        closeOrderDetailModal();
+                    }
+                })
+                .catch(err => showModalStatus("Error al marcar como enviado", "error"));
+        }
+        
+        function executeDeleteOrder() {
+            const orderId = pendingOrderToDelete || selectedOrderId;
+            if (!orderId) return;
+            database.ref(`pedidos/${orderId}`).remove()
+                .then(() => {
+                    showModalStatus("Pedido eliminado", "success");
+                    pendingOrderToDelete = null;
+                    if (orderDetailModal.style.display === 'flex') {
+                        closeOrderDetailModal();
+                    }
+                })
+                .catch(err => showModalStatus("Error al eliminar", "error"));
+        }
+        
+        function enableEditing() {
+            if (!editAuthorized) return;
+            
+            isEditing = true;
+            displayProductsEditable();
+            addProductSection.style.display = 'block';
+            saveChangesBtn.style.display = 'block';
+            editOrderBtn.style.display = 'none';
+            completeOrderBtn.style.display = 'none';
+            markAsSentBtn.style.display = 'none';
+            deleteOrderBtn.style.display = 'none';
+            modalTitle.innerHTML = '<i class="fas fa-edit"></i> Editando Pedido <span class="edit-mode-badge"><i class="fas fa-check-circle"></i> Editando</span>';
+            showModalStatus("Modo edición activado - Puedes modificar cantidades, eliminar o agregar productos", "success");
+        }
+        
+        function addNewProduct() {
+            if (!editAuthorized) {
+                showModalStatus("Debes autorizar la edición primero", "error");
+                return;
+            }
+            
+            const name = document.getElementById('newProductName')?.value.trim();
+            const details = document.getElementById('newProductDetails')?.value.trim();
+            const category = document.getElementById('newProductCategory')?.value;
+            const quantity = parseInt(document.getElementById('newProductQuantity')?.value);
+            
+            if (!name) {
+                showModalStatus("El nombre del producto es requerido", "error");
+                return;
+            }
+            
+            if (isNaN(quantity) || quantity < 1) {
+                showModalStatus("La cantidad debe ser mayor a 0", "error");
+                return;
+            }
+            
+            currentProducts.push({
+                name: name,
+                details: details || "",
+                category: category,
+                quantity: quantity,
+                branch: selectedOrder?.sucursal
+            });
+            
+            document.getElementById('newProductName').value = '';
+            document.getElementById('newProductDetails').value = '';
+            document.getElementById('newProductQuantity').value = '1';
+            
+            displayProductsEditable();
+            showModalStatus("Producto agregado", "success");
+        }
+        
+        async function saveOrderChanges() {
+            if (!editAuthorized) {
+                showModalStatus("No tienes autorización para guardar cambios", "error");
+                return;
+            }
+            
+            if (!selectedOrderId) return;
+            
+            const totalProductos = currentProducts.reduce((sum, p) => sum + (p.quantity || 0), 0);
+            
+            const updates = {
+                [`pedidos/${selectedOrderId}/productos`]: currentProducts,
+                [`pedidos/${selectedOrderId}/totalProductos`]: totalProductos,
+                [`pedidos/${selectedOrderId}/editadoEn`]: Date.now(),
+                [`pedidos/${selectedOrderId}/editadoPor`]: "Usuario Autorizado"
+            };
+            
+            try {
+                await database.ref().update(updates);
+                showModalStatus("Pedido actualizado correctamente", "success");
+                isEditing = false;
+                editAuthorized = false;
+                loadOrders();
+                setTimeout(() => {
+                    openOrderDetailModal(selectedOrderId);
+                }, 500);
+            } catch (error) {
+                console.error("Error guardando cambios:", error);
+                showModalStatus("Error al guardar cambios", "error");
+            }
+        }
+        
+        function markAsSent() {
+            requestSentAuthorization();
+        }
+        
+        function deleteSelectedOrder() {
+            requestDeleteAuthorization();
+        }
+        
+        function printTicketForOrder(orderId) {
+            const order = allOrders.find(o => o.id === orderId);
+            if (!order) return;
+            selectedOrder = order;
+            generateTicketHTML();
+            showTicketPreview();
+        }
+        
+        function printTicket() {
+            if (!selectedOrder) return;
+            generateTicketHTML();
+            showTicketPreview();
+        }
+        
+        function generateTicketHTML() {
+            if (!selectedOrder) return;
+            
+            const date = new Date(selectedOrder.timestamp);
+            const formattedDate = date.toLocaleDateString('es-MX');
+            const formattedTime = date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+            
+            let productsHTML = '';
+            if (selectedOrder.productos && selectedOrder.productos.length > 0) {
+                selectedOrder.productos.forEach(producto => {
+                    productsHTML += `
+                        <div class="ticket-product">
+                            <div style="font-weight:bold; font-size:11px;">${escapeHtml(producto.name)}</div>
+                            ${producto.details ? `<div style="font-size:9px; margin:2px 0;">${escapeHtml(producto.details)}</div>` : ''}
+                            <div style="display:flex; justify-content:space-between; font-size:10px;">
+                                <span>Categoría: ${producto.category || 'OTRO'}</span>
+                                <span style="font-weight:bold;">${producto.quantity} pz</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            const ticketFolio = selectedOrder.folio || ticketFolioInput.value;
+            const formattedFolio = ticketFolio.toString().padStart(2, '0');
+            
+            const ticketHTML = `
+                <div id="ticket-content" class="ticket">
+                    <div class="ticket-header">
+                        <div class="ticket-folio" style="text-align:center; font-size:11px; margin-bottom:5px; font-weight:bold;">FOLIO: ${formattedFolio}</div>
+                        <div class="ticket-title">CAR WASH D'LUXE</div>
+                        <div class="ticket-subtitle">Sistema de Pedidos de Almacén</div>
+                        <div style="font-size:10px;">TICKET DE PEDIDO</div>
+                    </div>
+                    
+                    <div class="ticket-info">
+                        <div class="ticket-row">
+                            <span><strong>SUCURSAL:</strong></span>
+                            <span style="font-weight:bold; font-size:13px;">${escapeHtml(selectedOrder.sucursal)}</span>
+                        </div>
+                        <div class="ticket-row">
+                            <span>Fecha:</span>
+                            <span>${formattedDate}</span>
+                        </div>
+                        <div class="ticket-row">
+                            <span>Hora:</span>
+                            <span>${formattedTime}</span>
+                        </div>
+                        <div class="ticket-row">
+                            <span>ID Pedido:</span>
+                            <span>#${selectedOrder.id.substring(0, 8)}</span>
+                        </div>
+                        <div class="ticket-row">
+                            <span>Estado:</span>
+                            <span style="font-weight:bold; color:${selectedOrder.estado === 'pending' ? '#FF9800' : selectedOrder.estado === 'completed' ? '#4CAF50' : '#6f42c1'}">
+                                ${selectedOrder.estado === 'pending' ? 'PENDIENTE' : selectedOrder.estado === 'completed' ? 'AUTORIZADO' : 'ENVIADO'}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="ticket-products">
+                        <div style="text-align:center; font-weight:bold; margin-bottom:8px; font-size:13px;">PRODUCTOS SOLICITADOS</div>
+                        ${productsHTML}
+                    </div>
+                    
+                    <div class="ticket-info">
+                        <div class="ticket-row">
+                            <span><strong>TOTAL PRODUCTOS:</strong></span>
+                            <span style="font-weight:bold; font-size:14px;">${selectedOrder.totalProductos || 0}</span>
+                        </div>
+                        <div class="ticket-row">
+                            <span>Enviado por:</span>
+                            <span>${selectedOrder.enviadoPor || 'Sistema Web'}</span>
+                        </div>
+                        ${selectedOrder.autorizadoEn ? `
+                            <div class="ticket-row">
+                                <span>Autorizado:</span>
+                                <span>${new Date(selectedOrder.autorizadoEn).toLocaleDateString('es-MX')}</span>
+                            </div>
+                        ` : ''}
+                        ${selectedOrder.enviadoEn ? `
+                            <div class="ticket-row">
+                                <span>Enviado:</span>
+                                <span>${new Date(selectedOrder.enviadoEn).toLocaleDateString('es-MX')}</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                    
+                    <div class="ticket-footer">
+                        <div>-----------------------------------</div>
+                        <div>Gracias por su pedido</div>
+                        <div>Sistema automatizado - ${new Date().getFullYear()}</div>
+                        <div style="font-size:9px; margin-top:5px;">Impreso: ${new Date().toLocaleDateString('es-MX')} ${new Date().toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit'})}</div>
+                    </div>
+                </div>
+            `;
+            
+            ticketContainer.innerHTML = ticketHTML;
+        }
+        
+        function showTicketPreview() {
+            const ticketContent = document.getElementById('ticket-content');
+            if (ticketContent) {
+                ticketPreviewContent.innerHTML = ticketContent.innerHTML;
+                ticketPreviewModal.style.display = 'flex';
+            }
+        }
+        
+        function closeTicketPreview() {
+            ticketPreviewModal.style.display = 'none';
+        }
+        
+        function printActualTicket() {
+            const printWindow = window.open('', '_blank');
+            const ticketContent = document.getElementById('ticket-content').innerHTML;
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Ticket de Pedido</title>
+                    <style>
+                        body { font-family: 'Courier New', monospace; margin: 0; padding: 5mm; }
+                        @media print { body { margin: 0; padding: 0; } }
+                        .ticket { width: 80mm; margin: 0 auto; }
+                    </style>
+                </head>
+                <body onload="window.print(); window.close();">
+                    ${ticketContent}
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+        
+        function closeOrderDetailModal() {
+            orderDetailModal.style.display = 'none';
+            selectedOrderId = null;
+            selectedOrder = null;
+            isEditing = false;
+            editAuthorized = false;
+            pendingOrderToSend = null;
+            pendingOrderToDelete = null;
+        }
+        
+        function showModalStatus(message, type) {
+            modalStatus.textContent = message;
+            modalStatus.className = type;
+            modalStatus.style.display = "block";
+            setTimeout(() => {
+                modalStatus.textContent = "";
+                modalStatus.className = "";
+                modalStatus.style.display = "none";
+            }, 3000);
+        }
+        
+        function downloadFilteredDataAsExcel() {
+            if (filteredOrders.length === 0) {
+                alert("No hay datos para exportar. Aplica filtros para ver los pedidos.");
+                return;
+            }
+            
+            const excelData = [['Folio', 'ID', 'Fecha', 'Hora', 'Sucursal', 'Estado', 'Total Productos', 'Productos', 'Categorías']];
+            
+            filteredOrders.forEach(order => {
+                const date = new Date(order.timestamp);
+                const formattedDate = date.toLocaleDateString('es-MX');
+                const formattedTime = date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+                
+                let productosStr = '';
+                let categoriasStr = '';
+                
+                if (order.productos && order.productos.length > 0) {
+                    const productos = order.productos.map(p => `${p.name} (${p.quantity} pz)`);
+                    const categorias = [...new Set(order.productos.map(p => p.category || 'OTRO'))];
+                    productosStr = productos.join(', ');
+                    categoriasStr = categorias.join(', ');
+                }
+                
+                excelData.push([
+                    order.folio || 'N/A',
+                    order.id,
+                    formattedDate,
+                    formattedTime,
+                    order.sucursal || 'N/A',
+                    order.estado === 'pending' ? 'PENDIENTE' : order.estado === 'completed' ? 'AUTORIZADO' : 'ENVIADO',
+                    order.totalProductos || 0,
+                    productosStr,
+                    categoriasStr
+                ]);
+            });
+            
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(excelData);
+            XLSX.utils.book_append_sheet(wb, ws, "Pedidos");
+            XLSX.writeFile(wb, `pedidos_almacen_${new Date().toISOString().slice(0,10)}.xlsx`);
+        }
+        
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
